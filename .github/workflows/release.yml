@@ -21,8 +21,13 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt pyinstaller
 
+      - name: Copiar Deno
+        run: |
+          python -c "import deno, shutil; shutil.copy(deno.find_deno_bin(), 'deno.exe')"
+          .\deno.exe --version
+
       - name: Compilar ejecutable
-        run: pyinstaller --onefile --console --name viddown --collect-all imageio_ffmpeg viddown.py
+        run: pyinstaller --onefile --console --name viddown --collect-all imageio_ffmpeg --collect-all yt_dlp_ejs --add-binary "deno.exe;." viddown.py
 
       - name: Publicar release
         uses: softprops/action-gh-release@v2

@@ -5,3 +5,4 @@ dist/
 *.spec
 ffmpeg/
 .venv/
+deno.exe

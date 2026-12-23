@@ -46,6 +46,37 @@ def carpeta_del_programa():
     return Path(__file__).resolve().parent
 
 
+def carpeta_interna():
+    # Dentro del .exe, los archivos incluidos se extraen en sys._MEIPASS
+    return Path(getattr(sys, "_MEIPASS", carpeta_del_programa()))
+
+
+def buscar_deno():
+    """YouTube pide resolver un reto en JavaScript y yt-dlp usa Deno para eso."""
+    incluido = carpeta_interna() / "deno.exe"
+    if incluido.exists():
+        return str(incluido)
+
+    en_sistema = shutil.which("deno")
+    if en_sistema:
+        return en_sistema
+
+    try:
+        import deno
+        return deno.find_deno_bin()
+    except (ImportError, OSError, RuntimeError):
+        return None
+
+
+def preparar_deno():
+    # yt-dlp busca Deno en el PATH, así que basta con agregar su carpeta
+    ruta = buscar_deno()
+    if ruta:
+        carpeta = str(Path(ruta).parent)
+        os.environ["PATH"] = carpeta + os.pathsep + os.environ.get("PATH", "")
+    return ruta is not None
+
+
 def buscar_ffmpeg():
     """Busca ffmpeg en este orden: junto al programa, en el PATH y en imageio-ffmpeg."""
     local = carpeta_del_programa() / "ffmpeg" / "bin"
@@ -101,6 +132,10 @@ def descargar(url, ffmpeg, opciones_formato):
         "noplaylist": True,
         "ffmpeg_location": ffmpeg,
         "progress_hooks": [mostrar_progreso],
+        # YouTube corta las peticiones grandes; en bloques de 10 MB no lo hace
+        "http_chunk_size": 10 * 1024 * 1024,
+        "retries": 10,
+        "fragment_retries": 10,
         "quiet": True,
         "no_warnings": True,
         **opciones_formato,
@@ -161,6 +196,10 @@ def main():
         print("    Instálalo con: pip install imageio-ffmpeg")
         input("\nPresiona ENTER para salir...")
         return
+
+    if not preparar_deno():
+        print(f"{Color.AMARILLO}[!] No se encontró Deno. Algunos videos pueden fallar.{Color.FIN}")
+        print("    Instálalo con: pip install deno\n")
 
     CARPETA_DESCARGAS.mkdir(parents=True, exist_ok=True)
 

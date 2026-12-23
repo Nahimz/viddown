@@ -18,7 +18,7 @@ Si el video no está disponible en la calidad que elegiste, se baja la mejor que
 
 ## Usarlo con Python
 
-Necesitas Python 3.9 o superior.
+Necesitas Python 3.10 o superior.
 
 ```bash
 git clone https://github.com/Nahimz/viddown.git
@@ -27,7 +27,7 @@ pip install -r requirements.txt
 python viddown.py
 ```
 
-No hace falta instalar ffmpeg aparte: viene incluido con `imageio-ffmpeg`. Si ya tienes ffmpeg en el sistema, se usa ese.
+No hace falta instalar nada más: ffmpeg viene con `imageio-ffmpeg` y Deno (que YouTube necesita para no bloquear la descarga) con el paquete `deno`. Si ya los tienes instalados en el sistema, se usan esos.
 
 ## Compilar el .exe tú mismo
 
