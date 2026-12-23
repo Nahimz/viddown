@@ -1,12 +1,18 @@
 # VIDDOWN
 
-Descarga videos de YouTube en 1080p con audio y los guarda directo en tu carpeta **Descargas**.
+Descarga videos de YouTube con audio, o solo el audio en MP3, y los guarda directo en tu carpeta **Descargas**.
+
+- Video en MP4: 2160p, 1440p, 1080p, 720p, 480p o 360p.
+- Solo audio: MP3 a 192 kbps.
+
+Si el video no está disponible en la calidad que elegiste, se baja la mejor que haya por debajo de esa.
 
 ## Uso rápido (sin instalar nada)
 
 1. Ve a [Releases](https://github.com/Nahimz/viddown/releases) y baja `viddown.exe`.
-2. Ábrelo, pega el enlace del video y presiona ENTER.
-3. Puedes pegar varios enlaces seguidos. Deja la línea vacía para salir.
+2. Ábrelo y pega el enlace del video.
+3. Elige si quieres video o solo audio y, si es video, la calidad. Presiona ENTER sin escribir nada para usar la opción por defecto (video en 1080p).
+4. Puedes pegar varios enlaces seguidos. Deja la línea vacía para salir.
 
 > Windows puede mostrar un aviso de SmartScreen la primera vez porque el ejecutable no está firmado. Dale a "Más información" → "Ejecutar de todas formas".
 

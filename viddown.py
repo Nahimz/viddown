@@ -8,11 +8,8 @@ import yt_dlp
 
 CARPETA_DESCARGAS = Path.home() / "Downloads"
 
-FORMATO_1080P = (
-    "bv*[height<=1080][ext=mp4]+ba[ext=m4a]"
-    "/bv*[height<=1080]+ba"
-    "/b[height<=1080]"
-)
+CALIDADES_VIDEO = [2160, 1440, 1080, 720, 480, 360]
+CALIDAD_POR_DEFECTO = 1080
 
 
 class Color:
@@ -37,7 +34,7 @@ BANNER = rf"""{Color.ROJO}
                 Created by Nahim
 {Color.FIN}
 {Color.GRIS}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━{Color.FIN}
-{Color.ROJO} Los videos se guardan en:{Color.FIN} {Color.BLANCO}{CARPETA_DESCARGAS}{Color.FIN}
+{Color.ROJO} Los archivos se guardan en:{Color.FIN} {Color.BLANCO}{CARPETA_DESCARGAS}{Color.FIN}
 {Color.GRIS}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━{Color.FIN}
 """
 
@@ -73,24 +70,76 @@ def mostrar_progreso(estado):
         print(f"\r{Color.AZUL}   Descargando... {porcentaje} a {velocidad}{Color.FIN}   ",
               end="", flush=True)
     elif estado["status"] == "finished":
-        print(f"\n{Color.AMARILLO}   Uniendo video y audio...{Color.FIN}")
+        print(f"\n{Color.AMARILLO}   Procesando archivo...{Color.FIN}")
 
 
-def descargar(url, ffmpeg):
-    opciones = {
-        "format": FORMATO_1080P,
+def opciones_video(altura):
+    return {
+        "format": (
+            f"bv*[height<={altura}][ext=mp4]+ba[ext=m4a]"
+            f"/bv*[height<={altura}]+ba"
+            f"/b[height<={altura}]"
+        ),
         "merge_output_format": "mp4",
+    }
+
+
+def opciones_audio():
+    return {
+        "format": "ba/b",
+        "postprocessors": [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": "192",
+        }],
+    }
+
+
+def descargar(url, ffmpeg, opciones_formato):
+    opciones = {
         "outtmpl": str(CARPETA_DESCARGAS / "%(title)s.%(ext)s"),
         "noplaylist": True,
         "ffmpeg_location": ffmpeg,
         "progress_hooks": [mostrar_progreso],
         "quiet": True,
         "no_warnings": True,
+        **opciones_formato,
     }
 
     with yt_dlp.YoutubeDL(opciones) as ydl:
         info = ydl.extract_info(url, download=True)
-        return info.get("title", "video")
+        return info.get("title", "archivo")
+
+
+def elegir(pregunta, opciones, por_defecto):
+    """Muestra un menú numerado y devuelve la opción elegida."""
+    print(f"\n{Color.BLANCO}{pregunta}{Color.FIN}")
+    for numero, (texto, _) in enumerate(opciones, start=1):
+        marca = f" {Color.GRIS}(por defecto){Color.FIN}" if numero == por_defecto else ""
+        print(f"  {Color.ROJO}{numero}{Color.FIN}) {texto}{marca}")
+
+    while True:
+        respuesta = input(f"{Color.ROJO}> {Color.FIN}").strip()
+        if not respuesta:
+            return opciones[por_defecto - 1][1]
+        if respuesta.isdigit() and 1 <= int(respuesta) <= len(opciones):
+            return opciones[int(respuesta) - 1][1]
+        print(f"{Color.ROJO}   Escribe un número del 1 al {len(opciones)}{Color.FIN}")
+
+
+def pedir_formato():
+    tipo = elegir("¿Qué quieres descargar?", [
+        ("Video (MP4)", "video"),
+        ("Solo audio (MP3)", "audio"),
+    ], por_defecto=1)
+
+    if tipo == "audio":
+        return opciones_audio(), "audio en MP3"
+
+    calidades = [(f"{altura}p", altura) for altura in CALIDADES_VIDEO]
+    altura = elegir("¿En qué calidad?", calidades,
+                    por_defecto=CALIDADES_VIDEO.index(CALIDAD_POR_DEFECTO) + 1)
+    return opciones_video(altura), f"video en {altura}p"
 
 
 def pedir_enlace():
@@ -120,16 +169,17 @@ def main():
         if not url:
             break
 
-        print(f"\n{Color.AMARILLO}[⌛] Buscando el video en 1080p...{Color.FIN}")
         try:
-            titulo = descargar(url, ffmpeg)
+            opciones_formato, descripcion = pedir_formato()
+            print(f"\n{Color.AMARILLO}[⌛] Descargando {descripcion}...{Color.FIN}")
+            titulo = descargar(url, ffmpeg, opciones_formato)
             print(f"{Color.VERDE}[✔] Listo: {titulo}{Color.FIN}\n")
         except yt_dlp.utils.DownloadError as error:
             print(f"\n{Color.ROJO}[!] No se pudo descargar: {error}{Color.FIN}\n")
         except KeyboardInterrupt:
             print(f"\n{Color.ROJO}[!] Descarga cancelada{Color.FIN}\n")
 
-    print(f"{Color.GRIS}Hasta luego. Tus videos están en {CARPETA_DESCARGAS}{Color.FIN}")
+    print(f"{Color.GRIS}Hasta luego. Tus archivos están en {CARPETA_DESCARGAS}{Color.FIN}")
 
 
 if __name__ == "__main__":
